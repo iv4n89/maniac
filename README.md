@@ -68,6 +68,11 @@ derecho, `m:X,Y` mover el ratón, `k:CÓDIGO` tecla, `png:RUTA` captura,
 
 * Clic en un verbo y luego en un objeto: compone la frase. Un segundo clic en
   el objeto (o en la línea de frase) la ejecuta, como en el original.
+* Teclado: `q w e r t` / `a s d f g` / `z x c v b` eligen los verbos por
+  posición, `i o k l` los objetos del inventario y `u` / `j` lo desplazan
+  (son las teclas del original). Mantén `Mayús` para verlas en pantalla.
+* `Tab` / `Mayús+Tab` recorren lo que se puede tocar en la sala (recuadro y
+  nombre) y `Enter` hace clic ahí: se puede jugar sin ratón.
 * `ESC` salta las escenas.
 * «Sonido» silencia todo; «Música» quita solo la música y deja los efectos
   (la preferencia se recuerda en el navegador).

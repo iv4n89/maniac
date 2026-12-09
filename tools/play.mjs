@@ -84,6 +84,9 @@ for (const a of actions) {
     case 's': state(); break;
     case 'new': ex.mm_start_game(); break;
     case 'room': ex.mm_start_room(Number(arg)); break;
+    case 'tab': ex.mm_hotspot(Number(arg || 1)); break;
+    case 'enter': console.log('enter', ex.mm_hotspot_click() ? 'clic' : 'sin objetivo'); break;
+    case 'hints': ex.mm_key_hints(Number(arg)); break;
     case 'sv': console.log('guardar', arg, ex.mm_save_state(Number(arg)) === 0 ? 'ok' : 'FALLO'); break;
     case 'ld': console.log('cargar', arg, ex.mm_load_state(Number(arg)) === 0 ? 'ok' : 'FALLO'); break;
     case 'h': {
