@@ -77,6 +77,9 @@ derecho, `m:X,Y` mover el ratón, `k:CÓDIGO` tecla, `png:RUTA` captura,
 * «CRT» activa el efecto de monitor de tubo (curvatura, líneas de barrido,
   fósforo) y «16:10 / 4:3» cambia la proporción; 4:3 es como se veía en los
   monitores de la época. Se recuerdan en el navegador.
+* Si haces algo que deja la partida sin solución, sale un aviso (por ahora
+  solo con el aguarrás gastado fuera de la mancha de pintura; las reglas
+  están en `web/src/deadends.rs`). `⟲ Atrás` lo deshace.
 * `ESC` salta las escenas.
 * «Sonido» silencia todo; «Música» quita solo la música y deja los efectos
   (la preferencia se recuerda en el navegador).
