@@ -16,6 +16,7 @@ GPL-2.0-or-later (ver `LICENSE`).
 | `web/ports/` | Crates independientes con sus propias pruebas: `charset` (fuente), `costume` (disfraces), `objimage` (imágenes de objeto), `actor` (cajas y caminar), `sound` (altavoz y PCjr) |
 | `web/index.html`, `web/main.js` | Página y pegamento con WebAudio, entrada y `localStorage`, sin dependencias |
 | `web/data/` | Ficheros `.LFL` del juego que sirve la web |
+| `web/music/` | Música de NES opcional que sustituye a la de DOS (ver `LEEME.md`) |
 | `gamedata/` | Copia original de los datos (no se modifica) |
 | `tools/play.mjs` | Ejecuta el motor en Node con una secuencia de acciones y saca capturas |
 | `tools/opcodes_v2_reference.md` | Referencia de opcodes v2 transcrita de ScummVM |

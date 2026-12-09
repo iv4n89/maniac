@@ -10,6 +10,8 @@ mkdir -p dist
 cp index.html main.js dist/
 cp target/wasm32-unknown-unknown/release/maniac_web.wasm dist/
 cp -r data dist/
+# Musica de NES opcional (ver music/LEEME.md).
+if [ -d music ]; then cp -r music dist/; fi
 
 echo "dist/ listo:"
 du -sh dist
