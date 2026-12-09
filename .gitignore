@@ -1,0 +1,18 @@
+# Artefactos de compilacion
+target/
+web/dist/
+web/http.log
+.scratch/
+web/ports/*/out/
+
+# Datos y binarios que no se publican
+gamedata/
+decomp/
+tools/scummvm-ref/
+tools/ref/
+tools/*.EXE
+tools/unlzexe
+tools/ghidra_scripts/
+
+# Sistema
+.DS_Store
