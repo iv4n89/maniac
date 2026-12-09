@@ -7,7 +7,7 @@ cargo build --target wasm32-unknown-unknown --release
 
 rm -rf dist
 mkdir -p dist
-cp index.html main.js dist/
+cp index.html crt.js main.js dist/
 cp target/wasm32-unknown-unknown/release/maniac_web.wasm dist/
 cp -r data dist/
 # Musica de NES opcional (ver music/LEEME.md).
