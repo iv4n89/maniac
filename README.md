@@ -82,9 +82,11 @@ con `Esc` cuando no hay escena que saltar o, en pantalla alta, con el botón
   volver atrás, chavales (dónde está cada uno y qué lleva), velocidad x4,
   sonido, música, efecto CRT, exportar e importar partidas, ayuda de teclado
   y partida nueva (pide confirmación).
-* «Volver atrás» (o la tecla `Retroceso`): el motor guarda una instantánea
-  cada 5 s de los últimos 5 minutos; pulsaciones seguidas van cada vez más
-  atrás.
+* «Volver atrás» (en el menú, el botón «Atras» de la pantalla alta o la
+  tecla `Retroceso`) abre un deslizador para retroceder hasta 20 segundos:
+  el motor guarda una instantánea por segundo y, al moverlo, la sala enseña
+  ese momento. «Volver aqui» (o `Enter`) se queda en él y «Cancelar» (o
+  `Esc`) vuelve a donde estabas. Con teclado, `←` / `→` lo mueven.
 * Si haces algo que deja la partida sin solución, sale un aviso al acabar la
   escena. Por ahora hay dos casos comprobados en el juego: gastar el aguarrás
   fuera de la mancha de pintura y que el coche despegue con las herramientas
