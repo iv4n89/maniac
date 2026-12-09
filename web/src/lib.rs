@@ -1,516 +1,98 @@
-//! Maniac Mansion V2 (SCUMM v2, DOS) portado a Rust/WASM.
+//! Maniac Mansion V2 (SCUMM v2, DOS) en el navegador.
 //!
-//! Derivado del motor de ScummVM (GPL-2.0-or-later); este proyecto mantiene
-//! esa licencia.
-//!
-//! La interfaz con JavaScript es minima y sin wasm-bindgen: el modulo exporta
-//! funciones C, y JS escribe los ficheros .LFL directamente en la memoria
-//! lineal del modulo y lee de vuelta el framebuffer RGBA.
+//! El motor es scumm-rs (crate scumm-v2); aqui solo esta lo propio de este
+//! juego: el titulo, los chavales, los nombres de las salas y los avisos de
+//! callejon sin salida. El resto del port es web/game.js (datos, musica de
+//! NES) y la plantilla web del motor (ver build.sh).
 
-pub mod actors;
-pub mod audio;
-pub mod deadends;
-pub mod engine;
-pub mod kids;
-pub mod layout;
-pub mod menu;
-pub mod hotspots;
-pub mod rewind;
-pub mod gfx;
-pub mod input;
-pub mod lfl;
-pub mod object;
-pub mod opcodes;
-pub mod render;
-pub mod room;
-pub mod save;
-pub mod script;
-pub mod support;
-pub mod text;
-pub mod vars;
+use scumm_v2::object::K_OBJECT_STATE_INTRINSIC as INTRINSIC;
+use scumm_v2::{DeadEnd, Engine, GameProfile};
 
-use std::cell::RefCell;
+static PROFILE: GameProfile = GameProfile {
+    title: "MANIAC MANSION",
+    party_label: "Chavales",
+    party: &KIDS,
+    room_name,
+    dead_ends: DEAD_ENDS,
+};
 
-use engine::Engine;
-use gfx::SCREEN_W;
+scumm_v2::game!(PROFILE);
 
-thread_local! {
-    static ENGINE: RefCell<Engine> = RefCell::new(Engine::new());
-    /// Buffer temporal donde JS deposita un fichero antes de registrarlo.
-    static PENDING: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
-    /// Ultima cola de eventos de sonido entregada a JS.
-    static SOUND_EVENTS: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
-}
+/// Actores de los chavales (VAR_EGO toma estos valores).
+const KIDS: [u8; 7] = [1, 2, 3, 4, 5, 6, 7];
 
-/// Reserva len bytes en la memoria del modulo y devuelve su puntero.
-/// JS debe escribir ahi el fichero y llamar despues a mm_load_lfl.
-#[no_mangle]
-pub extern "C" fn mm_alloc(len: usize) -> *mut u8 {
-    let mut v = vec![0u8; len];
-    let ptr = v.as_mut_ptr();
-    PENDING.with(|p| *p.borrow_mut() = v);
-    ptr
-}
-
-/// Registra el fichero depositado por mm_alloc como num (0 = indice).
-#[no_mangle]
-pub extern "C" fn mm_load_lfl(num: usize) -> i32 {
-    let raw = PENDING.with(|p| std::mem::take(&mut *p.borrow_mut()));
-    if raw.is_empty() {
-        return -1;
-    }
-    ENGINE.with(|e| {
-        e.borrow_mut().game.set_file(num, lfl::decode(&raw));
-    });
-    0
-}
-
-/// Parsea el indice y las cadenas de recursos. Devuelve 0 si todo cuadra.
-#[no_mangle]
-pub extern "C" fn mm_init() -> i32 {
-    ENGINE.with(|e| if e.borrow_mut().init() { 0 } else { -1 })
-}
-
-/// Carga la sala room como sala actual. Devuelve 0 si se pudo.
-#[no_mangle]
-pub extern "C" fn mm_start_room(room: usize) -> i32 {
-    ENGINE.with(|e| {
-        let mut e = e.borrow_mut();
-        e.camera_x = 0;
-        if e.start_room(room) { 0 } else { -1 }
+/// Nombres de las salas que se conocen con seguridad; el resto se muestra
+/// como "sala N".
+fn room_name(room: i32) -> Option<&'static str> {
+    Some(match room {
+        1 => "delante de la casa",
+        7 => "cocina",
+        8 => "sotano",
+        10 => "vestibulo",
+        14 => "estudio de pintura",
+        16 => "garaje",
+        17 => "sala de musica",
+        18 => "sala de juegos",
+        20 => "cuarto del Tentaculo Verde",
+        23 => "cuarto oscuro",
+        27 => "planta come-personas",
+        28 => "observatorio",
+        36 => "despensa",
+        37 => "comedor",
+        44 => "calle",
+        _ => return None,
     })
 }
 
-/// Avanza un frame del motor (guiones, actores).
-#[no_mangle]
-pub extern "C" fn mm_tick() {
-    ENGINE.with(|e| e.borrow_mut().tick());
+// --- callejones sin salida ---------------------------------------------------
+// Solo hay reglas comprobadas en el juego; para añadir una, mira con un
+// volcado de `objs.owner` / `objs.state` que cambia al cometer el error y al
+// hacerlo bien.
+
+/// Dueño que pone el juego a un objeto gastado (ni en la sala ni en el
+/// inventario de nadie).
+const OWNER_USED_UP: u8 = 14;
+
+const OBJ_PAINT_REMOVER: i32 = 200; // aguarras
+const OBJ_PAINT_BLOTCH: i32 = 101; // mancha de pintura (sala 27)
+const OBJ_TOOLS: i32 = 152; // herramientas (maletero del Edsel)
+const OBJ_WIRES: i32 = 225; // cables electricos (sala 15)
+/// Objetos sin nombre de la sala 16 que el juego enciende al despegar el
+/// Edsel (el garaje pasa a ser el crater, sala 52).
+const OBJ_EDSEL_GONE: [i32; 2] = [134, 186];
+
+/// El aguarras solo sirve una vez y hace falta para destapar la puerta tras
+/// la mancha de pintura: sin ella no se arreglan los cables, no hay luz en
+/// la sala de juegos y no se consigue el codigo del laboratorio.
+fn paint_remover_wasted(e: &Engine) -> bool {
+    e.objs.get_owner(OBJ_PAINT_REMOVER) == OWNER_USED_UP && e.objs.get_state(OBJ_PAINT_BLOTCH) == 0
 }
 
-/// Dibuja el frame y devuelve el puntero al framebuffer RGBA (320x200x4).
-#[no_mangle]
-pub extern "C" fn mm_render() -> *const u8 {
-    ENGINE.with(|e| {
-        let mut e = e.borrow_mut();
-        e.render_full();
-        e.fb.rgba.as_ptr()
-    })
+/// Las herramientas del maletero hacen falta para arreglar los cables
+/// (sin luz no hay codigo del laboratorio). Si el Edsel despega con ellas
+/// dentro y los cables siguen rotos, ya no se pueden recuperar. El guion de
+/// los cables les enciende el estado intrinseco al arreglarlos.
+fn edsel_left_with_tools(e: &Engine) -> bool {
+    let gone = OBJ_EDSEL_GONE.iter().any(|&o| e.objs.get_state(o) & INTRINSIC != 0);
+    gone && !KIDS.contains(&e.objs.get_owner(OBJ_TOOLS)) && e.objs.get_state(OBJ_WIRES) & INTRINSIC == 0
 }
 
-#[no_mangle]
-pub extern "C" fn mm_screen_width() -> usize {
-    SCREEN_W
-}
-
-#[no_mangle]
-pub extern "C" fn mm_screen_height() -> usize {
-    ENGINE.with(|e| e.borrow().layout.height as usize)
-}
-
-/// Alto de pantalla deseado (200 = 16:10; mas para pantallas altas, ver
-/// layout.rs). Devuelve el alto que se usara.
-#[no_mangle]
-pub extern "C" fn mm_set_screen_height(h: i32) -> i32 {
-    ENGINE.with(|e| {
-        let mut e = e.borrow_mut();
-        if e.layout.height != h {
-            e.layout = layout::Layout::new(h);
-            let my = e.mouse_y;
-            let mx = e.mouse_x;
-            e.mouse_move(mx, my);
-        }
-        e.layout.height
-    })
-}
-
-/// Anchura de la sala actual (para desplazar la camara).
-#[no_mangle]
-pub extern "C" fn mm_room_width() -> usize {
-    ENGINE.with(|e| e.borrow().room_w)
-}
-
-#[no_mangle]
-pub extern "C" fn mm_room_height() -> usize {
-    ENGINE.with(|e| e.borrow().room_h)
-}
-
-/// Longitud del bloque de recurso de una tabla del indice (0 = no existe).
-#[no_mangle]
-pub extern "C" fn mm_resource_len(kind: usize, id: usize) -> usize {
-    ENGINE.with(|e| e.borrow().game.indexed(kind, id).map(|b| b.len()).unwrap_or(0))
-}
-
-/// Activa o desactiva el trazado de opcodes (depuracion).
-#[no_mangle]
-pub extern "C" fn mm_set_trace(on: bool) {
-    ENGINE.with(|e| {
-        let mut e = e.borrow_mut();
-        e.trace_on = on;
-        e.trace.clear();
-    });
-}
-
-/// Puntero al buffer de trazado y numero de bytes.
-#[no_mangle]
-pub extern "C" fn mm_trace_ptr() -> *const u8 {
-    ENGINE.with(|e| e.borrow().trace.as_ptr())
-}
-
-#[no_mangle]
-pub extern "C" fn mm_trace_len() -> usize {
-    ENGINE.with(|e| e.borrow().trace.len())
-}
-
-/// Arranca una partida nueva: reinicia el estado y ejecuta el bootscript.
-#[no_mangle]
-pub extern "C" fn mm_start_game() {
-    ENGINE.with(|e| e.borrow_mut().start_game());
-}
-
-/// Valor de una variable del motor (depuracion).
-#[no_mangle]
-pub extern "C" fn mm_var(i: usize) -> i32 {
-    ENGINE.with(|e| e.borrow().vars.read(i))
-}
-
-/// Sala actual (numero de recurso).
-#[no_mangle]
-pub extern "C" fn mm_current_room() -> usize {
-    ENGINE.with(|e| e.borrow().room)
-}
-
-/// Numero de ranuras de guion vivas.
-#[no_mangle]
-pub extern "C" fn mm_live_scripts() -> usize {
-    ENGINE.with(|e| {
-        e.borrow()
-            .vm
-            .slots
-            .iter()
-            .filter(|s| s.status != crate::script::SS_DEAD)
-            .count()
-    })
-}
-
-/// Posicion X de un actor en unidades gruesas (depuracion).
-#[no_mangle]
-pub extern "C" fn mm_actor_x(id: usize) -> i32 {
-    ENGINE.with(|e| e.borrow().actors.get(id).map(|a| a.x).unwrap_or(0))
-}
-
-/// Posicion Y de un actor en unidades gruesas (depuracion).
-#[no_mangle]
-pub extern "C" fn mm_actor_y(id: usize) -> i32 {
-    ENGINE.with(|e| e.borrow().actors.get(id).map(|a| a.y).unwrap_or(0))
-}
-
-/// Caja actual de un actor (depuracion).
-#[no_mangle]
-pub extern "C" fn mm_actor_box(id: usize) -> i32 {
-    ENGINE.with(|e| e.borrow().actors.get(id).map(|a| a.walkbox as i32).unwrap_or(-1))
-}
-
-/// Sala en la que esta un actor.
-#[no_mangle]
-pub extern "C" fn mm_actor_room(id: usize) -> i32 {
-    ENGINE.with(|e| e.borrow().actors.get(id).map(|a| a.room).unwrap_or(-1))
-}
-
-/// Mueve la camara horizontal de la sala actual.
-#[no_mangle]
-pub extern "C" fn mm_set_camera_x(x: usize) {
-    ENGINE.with(|e| {
-        let mut e = e.borrow_mut();
-        let max = e.room_w.saturating_sub(SCREEN_W);
-        e.camera_x = x.min(max);
-    });
-}
-
-#[no_mangle]
-pub extern "C" fn mm_camera_x() -> usize {
-    ENGINE.with(|e| e.borrow().camera_x)
-}
-
-// --- entrada de raton / tactil ------------------------------------------
-
-/// Mueve el cursor virtual (coordenadas logicas 320x200).
-#[no_mangle]
-pub extern "C" fn mm_mouse_move(x: i32, y: i32) {
-    ENGINE.with(|e| {
-        let mut e = e.borrow_mut();
-        if e.ui_open() {
-            e.ui_mouse_move(x, y);
-            return;
-        }
-        let Some(y) = e.layout.to_virtual(y) else { return };
-        // Un movimiento real del raton anula el objetivo elegido con Tab.
-        e.hotspot = None;
-        e.mouse_move(x, y);
-    });
-}
-
-/// Boton pulsado: 1 = izquierdo, 2 = derecho.
-#[no_mangle]
-pub extern "C" fn mm_mouse_down(x: i32, y: i32, button: u32) {
-    ENGINE.with(|e| {
-        let mut e = e.borrow_mut();
-        if e.ui_mouse_down(x, y) {
-            return;
-        }
-        if let Some(y) = e.layout.to_virtual(y) {
-            e.mouse_down(x, y, button);
-        }
-    });
-}
-
-/// Boton soltado.
-#[no_mangle]
-pub extern "C" fn mm_mouse_up(x: i32, y: i32, button: u32) {
-    ENGINE.with(|e| {
-        let mut e = e.borrow_mut();
-        if e.ui_open() {
-            e.ui_mouse_up();
-            return;
-        }
-        if let Some(y) = e.layout.to_virtual(y) {
-            e.mouse_up(x, y, button);
-        }
-    });
-}
-
-/// 1 si el juego esta en pausa (barra espaciadora).
-#[no_mangle]
-pub extern "C" fn mm_paused() -> u32 {
-    ENGINE.with(|e| {
-        let e = e.borrow();
-        (e.paused || e.ui_open()) as u32
-    })
-}
-
-/// Tecla pulsada: codigo ASCII (27 = ESC) o codigo SCUMM < 0x200.
-#[no_mangle]
-pub extern "C" fn mm_key(code: u32) {
-    ENGINE.with(|e| {
-        let mut e = e.borrow_mut();
-        if !e.ui_key(code as u16) {
-            e.key_down(code as u16);
-        }
-    });
-}
-
-// --- guardar / cargar --------------------------------------------------
-
-/// Guarda el estado actual en el hueco `slot` (0..99). Devuelve 0 si se pudo.
-#[no_mangle]
-pub extern "C" fn mm_save_state(slot: usize) -> i32 {
-    ENGINE.with(|e| if e.borrow_mut().save_state(slot, false) { 0 } else { -1 })
-}
-
-/// Carga el hueco `slot`. Devuelve 0 si se pudo.
-#[no_mangle]
-pub extern "C" fn mm_load_state(slot: usize) -> i32 {
-    ENGINE.with(|e| if e.borrow_mut().load_state(slot, false) { 0 } else { -1 })
-}
-
-/// Longitud del blob guardado en el hueco `slot` (0 = vacio).
-#[no_mangle]
-pub extern "C" fn mm_slot_len(slot: usize) -> usize {
-    ENGINE.with(|e| {
-        e.borrow()
-            .save_slots
-            .get(slot)
-            .and_then(|s| s.as_ref())
-            .map(|b| b.len())
-            .unwrap_or(0)
-    })
-}
-
-/// Puntero al blob del hueco `slot` (valido hasta la siguiente escritura
-/// en ese hueco). JS debe copiarlo imediatamente.
-#[no_mangle]
-pub extern "C" fn mm_slot_ptr(slot: usize) -> *const u8 {
-    ENGINE.with(|e| {
-        e.borrow()
-            .save_slots
-            .get(slot)
-            .and_then(|s| s.as_ref())
-            .map(|b| b.as_ptr())
-            .unwrap_or(std::ptr::null())
-    })
-}
-
-/// Registra como hueco `slot` el blob depositado por mm_alloc.
-/// Devuelve 0 si se pudo.
-#[no_mangle]
-pub extern "C" fn mm_slot_set(slot: usize) -> i32 {
-    let blob = PENDING.with(|p| std::mem::take(&mut *p.borrow_mut()));
-    if blob.is_empty() {
-        return -1;
-    }
-    ENGINE.with(|e| {
-        let mut e = e.borrow_mut();
-        if slot >= e.save_slots.len() {
-            return -1;
-        }
-        e.save_slots[slot] = Some(blob);
-        0
-    })
-}
-
-// --- sonido --------------------------------------------------------------
-
-/// Cola de eventos de sonido pendientes (se vacia al leerla).
-/// Formato de cada registro: [tipo u8][id u16 LE].
-/// tipo 1 = empezar, 2 = parar, 3 = parar todos.
-#[no_mangle]
-pub extern "C" fn mm_sound_events() -> *const u8 {
-    ENGINE.with(|e| {
-        let mut e = e.borrow_mut();
-        let ev = e.audio_poll();
-        SOUND_EVENTS.with(|s| {
-            let mut s = s.borrow_mut();
-            *s = ev;
-            s.as_ptr()
-        })
-    })
-}
-
-#[no_mangle]
-pub extern "C" fn mm_sound_events_len() -> usize {
-    SOUND_EVENTS.with(|s| s.borrow().len())
-}
-
-/// Renderiza el sonido `id` a PCM mono i16 a `rate` Hz. Devuelve el numero
-/// de muestras (0 si el recurso no existe o no es valido).
-#[no_mangle]
-pub extern "C" fn mm_render_sound(id: i32, rate: u32) -> usize {
-    ENGINE.with(|e| e.borrow_mut().audio_render(id, rate))
-}
-
-/// Abre un flujo continuo para un sonido en bucle. Devuelve 1 si se pudo.
-#[no_mangle]
-pub extern "C" fn mm_sound_stream_open(id: i32, rate: u32) -> u32 {
-    ENGINE.with(|e| e.borrow_mut().audio_stream_open(id, rate) as u32)
-}
-
-/// Siguientes `n` muestras del flujo en el buffer PCM (mm_sound_pcm_ptr).
-#[no_mangle]
-pub extern "C" fn mm_sound_stream_read(id: i32, n: usize) -> usize {
-    ENGINE.with(|e| e.borrow_mut().audio_stream_read(id, n))
-}
-
-/// Cierra el flujo de un sonido.
-#[no_mangle]
-pub extern "C" fn mm_sound_stream_close(id: i32) {
-    ENGINE.with(|e| e.borrow_mut().audio_stream_close(id));
-}
-
-/// Puntero al ultimo PCM renderizado (i16 LE mono).
-#[no_mangle]
-pub extern "C" fn mm_sound_pcm_ptr() -> *const i16 {
-    ENGINE.with(|e| e.borrow().audio_pcm_ptr())
-}
-
-#[no_mangle]
-pub extern "C" fn mm_sound_pcm_len() -> usize {
-    ENGINE.with(|e| e.borrow().audio_pcm_len())
-}
-
-/// Informacion del sonido `id`: bit 0 = es musica, bit 1 = se repite en bucle,
-/// bit 2 = el recurso existe y se puede renderizar.
-#[no_mangle]
-pub extern "C" fn mm_sound_info(id: i32) -> u32 {
-    ENGINE.with(|e| e.borrow_mut().audio_info(id))
-}
-
-/// Numero de sonidos que el motor cree en curso.
-#[no_mangle]
-pub extern "C" fn mm_sounds_running() -> usize {
-    ENGINE.with(|e| e.borrow().sounds_running.len())
-}
-
-/// Tab (dir 1) / Mayus+Tab (dir -1): siguiente objetivo en pantalla.
-/// Devuelve 1 si hay alguno.
-#[no_mangle]
-pub extern "C" fn mm_hotspot(dir: i32) -> i32 {
-    ENGINE.with(|e| {
-        let mut e = e.borrow_mut();
-        if e.ui_open() {
-            return 0;
-        }
-        e.hotspot_step(dir) as i32
-    })
-}
-
-/// Enter: clic en el objetivo elegido con Tab. Devuelve 1 si lo habia.
-#[no_mangle]
-pub extern "C" fn mm_hotspot_click() -> i32 {
-    ENGINE.with(|e| {
-        let mut e = e.borrow_mut();
-        if e.ui_open() {
-            return 0;
-        }
-        e.hotspot_click() as i32
-    })
-}
-
-/// Muestra u oculta las teclas de los verbos y del inventario.
-#[no_mangle]
-pub extern "C" fn mm_key_hints(on: u32) {
-    ENGINE.with(|e| e.borrow_mut().key_hints = on != 0);
-}
-
-/// Ultimo aviso de callejon sin salida (indice de regla), o -1. Se lee una
-/// vez.
-#[no_mangle]
-pub extern "C" fn mm_dead_end() -> i32 {
-    ENGINE.with(|e| e.borrow_mut().take_dead_end().map_or(-1, |i| i as i32))
-}
-
-thread_local! {
-    static REPORT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
-}
-
-/// Prepara el informe de los chavales (kids.rs) y devuelve su longitud;
-/// el texto se lee en `mm_report_ptr`.
-#[no_mangle]
-pub extern "C" fn mm_kids_report() -> usize {
-    let r = ENGINE.with(|e| e.borrow().kids_report());
-    REPORT.with(|b| {
-        *b.borrow_mut() = r;
-        b.borrow().len()
-    })
-}
-
-#[no_mangle]
-pub extern "C" fn mm_report_ptr() -> *const u8 {
-    REPORT.with(|b| b.borrow().as_ptr())
-}
-
-// --- interfaz propia (menu.rs) -------------------------------------------
-
-/// 1 si hay menu, ayuda o panel abiertos (el juego esta detenido).
-#[no_mangle]
-pub extern "C" fn mm_ui_open() -> u32 {
-    ENGINE.with(|e| e.borrow().ui_open() as u32)
-}
-
-/// Estado de una opcion de la pagina (menu::UiOption) para el menu.
-#[no_mangle]
-pub extern "C" fn mm_ui_set(option: usize, on: u32) {
-    ENGINE.with(|e| e.borrow_mut().set_ui_option(option, on != 0));
-}
-
-/// Siguiente peticion del menu a la pagina (menu::UiAction), o 0.
-#[no_mangle]
-pub extern "C" fn mm_ui_action() -> i32 {
-    ENGINE.with(|e| e.borrow_mut().take_ui_action().map_or(0, |a| a as i32))
-}
-
-/// Aviso breve con el texto depositado por mm_alloc (bytes de la fuente
-/// del juego, sin tildes).
-#[no_mangle]
-pub extern "C" fn mm_toast() {
-    let text = PENDING.with(|p| std::mem::take(&mut *p.borrow_mut()));
-    ENGINE.with(|e| e.borrow_mut().toast(&text));
-}
+const DEAD_ENDS: &[DeadEnd] = &[
+    DeadEnd {
+        text: &[
+            "Se ha gastado el aguarras y la mancha",
+            "de pintura sigue ahi: ya no se puede",
+            "terminar la partida.",
+        ],
+        check: paint_remover_wasted,
+    },
+    DeadEnd {
+        text: &[
+            "El coche ha despegado con las",
+            "herramientas en el maletero y sin",
+            "ellas no se arreglan los cables: ya no",
+            "se puede terminar la partida.",
+        ],
+        check: edsel_left_with_tools,
+    },
+];

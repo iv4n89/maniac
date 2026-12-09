@@ -3,7 +3,6 @@ target/
 web/dist/
 web/http.log
 .scratch/
-web/ports/*/out/
 
 # Datos y binarios que no se publican
 gamedata/

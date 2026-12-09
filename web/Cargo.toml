@@ -3,18 +3,14 @@ name = "maniac-web"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-2.0-or-later"
-description = "Maniac Mansion (SCUMM v2, DOS) portado a Rust/WASM para navegador"
+description = "Maniac Mansion (SCUMM v2, DOS) en el navegador, sobre el motor scumm-rs"
 
 [lib]
 crate-type = ["cdylib"]
 
 [dependencies]
-# Crates hoja ya validados (cada uno con sus propios tests).
-charset = { path = "ports/charset" }
-costume = { path = "ports/costume" }
-objimage = { path = "ports/objimage" }
-sound = { path = "ports/sound" }
-maniac-actor = { path = "ports/actor" }
+# Motor: https://github.com/iv4n89/scumm-rs (la version exacta queda en Cargo.lock).
+scumm-v2 = { git = "https://github.com/iv4n89/scumm-rs" }
 
 [profile.release]
 opt-level = "z"

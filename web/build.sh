@@ -1,13 +1,21 @@
 #!/usr/bin/env bash
-# Genera dist/ con todo lo necesario para publicar en GitHub Pages.
+# Genera dist/ con todo lo necesario para publicar en GitHub Pages: la
+# plantilla web del motor (scumm-rs), game.js, el modulo WASM y los datos.
 set -euo pipefail
 cd "$(dirname "$0")"
 
 cargo build --target wasm32-unknown-unknown --release
 
+# Plantilla web: va dentro del crate scumm-v2, en la copia que use cargo.
+engine=$(cargo metadata --format-version 1 | python3 -c '
+import json, os, sys
+pkgs = json.load(sys.stdin)["packages"]
+print(os.path.dirname(next(p["manifest_path"] for p in pkgs if p["name"] == "scumm-v2")))')
+
 rm -rf dist
 mkdir -p dist
-cp index.html crt.js main.js dist/
+cp "$engine"/web/index.html "$engine"/web/main.js "$engine"/web/crt.js dist/
+cp game.js dist/
 cp target/wasm32-unknown-unknown/release/maniac_web.wasm dist/
 cp -r data dist/
 # Musica de NES opcional (ver music/LEEME.md).

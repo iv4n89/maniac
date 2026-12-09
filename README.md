@@ -4,41 +4,26 @@ Port de *Maniac Mansion* (versión mejorada V2 para DOS/EGA, datos en español)
 a Rust/WebAssembly. Se juega en el navegador con ratón, teclado o pantalla
 táctil.
 
-El motor es una traducción a Rust del intérprete SCUMM v2 de
-[ScummVM](https://www.scummvm.org/), por eso el proyecto tiene licencia
-GPL-2.0-or-later (ver `LICENSE`).
+El motor está en un repositorio aparte, [scumm-rs](https://github.com/iv4n89/scumm-rs),
+para reutilizarlo en otros juegos SCUMM v2. Es una traducción a Rust del
+intérprete SCUMM v2 de [ScummVM](https://www.scummvm.org/), por eso el
+proyecto tiene licencia GPL-2.0-or-later (ver `LICENSE`). Este repositorio es
+el port: lo propio de Maniac Mansion y la publicación en GitHub Pages.
 
 ## Estructura
 
 | Ruta | Contenido |
 |---|---|
-| `web/src/` | Motor: intérprete de guiones, salas, objetos, actores, texto, entrada, render, sonido y guardado |
-| `web/ports/` | Crates independientes con sus propias pruebas: `charset` (fuente), `costume` (disfraces), `objimage` (imágenes de objeto), `actor` (cajas y caminar), `sound` (altavoz y PCjr) |
-| `web/index.html`, `web/main.js` | Página y pegamento con WebAudio, entrada y `localStorage`, sin dependencias |
-| `web/src/menu.rs`, `web/src/layout.rs`, `web/src/kids.rs`, `web/src/hotspots.rs`, `web/src/deadends.rs`, `web/src/rewind.rs` | Mejoras que no están en el original: menú y ayuda dentro del juego, pantalla alta, panel de chavales, ayudas de teclado, avisos de callejón sin salida y máquina del tiempo |
-| `web/crt.js` | Presentación con WebGL (píxeles cuadrados, alto variable) y efecto CRT opcional |
+| `web/src/lib.rs` | Perfil del juego para el motor: título, chavales, nombres de sala y avisos de callejón sin salida |
+| `web/game.js` | Configuración de la plantilla web del motor: datos, claves de guardado y reparto de la música de NES |
+| `web/build.sh` | Compila y monta `web/dist/` con la plantilla web de scumm-rs (`index.html`, `main.js`, `crt.js`) |
 | `web/data/` | Ficheros `.LFL` del juego que sirve la web |
 | `web/music/` | Música de NES opcional que sustituye a la de DOS (ver `LEEME.md`) |
 | `gamedata/` | Copia original de los datos (no se modifica) |
 | `tools/play.mjs` | Ejecuta el motor en Node con una secuencia de acciones y saca capturas |
-| `tools/opcodes_v2_reference.md` | Referencia de opcodes v2 transcrita de ScummVM |
 
-## El port de SCUMM
-
-Los crates de `web/ports/` no dependen del juego, del navegador ni entre sí:
-cada uno porta una parte de ScummVM a Rust puro sin dependencias externas y
-tiene pruebas contra datos reales.
-
-* `charset`: fuente de v2 (con los glifos de la versión española).
-* `objimage`: bitmaps de sala y objeto y su zplane.
-* `costume`: cargador y renderizador clásico de disfraces (v1/v2).
-* `actor`: cajas de paseo, rutas, movimiento y animación de actores.
-* `sound`: altavoz de PC y PCjr, generan PCM.
-
-`web/src/` es el intérprete SCUMM v2 (máquina virtual, opcodes, salas,
-objetos, actores, texto, entrada, render y guardado). Solo `lib.rs`
-contiene los exports para wasm; el resto es Rust sin dependencias de
-plataforma.
+La versión del motor que se usa queda fijada en `web/Cargo.lock`; para pasar
+a la última: `cd web && cargo update -p scumm-v2`.
 
 ## Compilar y probar
 
@@ -53,7 +38,7 @@ python3 -m http.server -d dist   # y abrir http://localhost:8000
 
 `?sala=N` en la URL arranca directamente en la sala `N` (depuración).
 
-Pruebas de los crates: `cargo test` dentro de cada carpeta de `web/ports/`.
+Las pruebas del motor están en scumm-rs.
 
 `tools/play.mjs` reproduce partidas sin navegador:
 
@@ -70,7 +55,7 @@ derecho, `m:X,Y` mover el ratón, `k:CÓDIGO` tecla, `png:RUTA` captura,
 
 La página es solo el juego: no hay barra de botones. Todo lo demás está en un
 menú dibujado por el motor con la fuente y los colores del juego
-(`web/src/menu.rs`). Se abre con el icono `≡` de la esquina superior derecha,
+(`menu.rs` de scumm-rs). Se abre con el icono `≡` de la esquina superior derecha,
 con `Esc` cuando no hay escena que saltar o, en pantalla alta, con el botón
 «Menu» de abajo. Mientras está abierto, el juego se detiene.
 
@@ -91,12 +76,12 @@ con `Esc` cuando no hay escena que saltar o, en pantalla alta, con el botón
   escena. Por ahora hay dos casos comprobados en el juego: gastar el aguarrás
   fuera de la mancha de pintura y que el coche despegue con las herramientas
   en el maletero sin haber arreglado los cables. Las reglas están en
-  `web/src/deadends.rs`.
+  `web/src/lib.rs`.
 
 **Pantalla alta.** Si la pantalla es más estrecha que 16:10 (un móvil cuadrado,
 una tableta 4:3, un móvil en vertical), la sala no puede crecer porque ya
 ocupa todo el ancho, así que el alto que sobra se usa abajo
-(`web/src/layout.rs`): los verbos se separan (más fáciles de tocar), el
+(`layout.rs` de scumm-rs): los verbos se separan (más fáciles de tocar), el
 inventario muestra hasta 4 filas (8 objetos) y al pie hay botones rápidos:
 «Menu», «Atras» y «Rapido x4».
 
