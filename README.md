@@ -72,12 +72,17 @@ derecho, `m:X,Y` mover el ratón, `k:CÓDIGO` tecla, `png:RUTA` captura,
 * «Sonido» silencia todo; «Música» quita solo la música y deja los efectos
   (la preferencia se recuerda en el navegador).
 * `Espacio` pausa; cualquier tecla o clic continúa.
+* `Retroceso` (o el botón «⟲») vuelve unos segundos atrás: el motor guarda una
+  instantánea cada 5 s de los últimos 5 minutos. Pulsaciones seguidas van
+  cada vez más atrás.
 * `F5` abre el menú de guardar/cargar del propio juego; `F8` reinicia.
 * En pantalla táctil, el clic se hace al soltar y una pulsación larga es el
   botón derecho.
 
 Las partidas, tanto de la barra superior como del menú del juego, se guardan
-en el `localStorage` del navegador. El formato guarda el estado completo
+en el `localStorage` del navegador. Además hay un autoguardado (al ocultar o
+cerrar la página y cada minuto) y al abrir la web se continúa desde él;
+«Nueva» lo descarta. El formato guarda el estado completo
 (guiones en curso, escenas, texto, actores y sonidos), así que una partida
 cargada continúa exactamente donde se guardó.
 
