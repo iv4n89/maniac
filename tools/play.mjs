@@ -82,6 +82,7 @@ for (const a of actions) {
     case 'k': ex.mm_key(/^\d+$/.test(arg) ? Number(arg) : arg.charCodeAt(0)); break;
     case 'png': png(arg); break;
     case 's': state(); break;
+    case 'new': ex.mm_start_game(); break;
     case 'sv': console.log('guardar', arg, ex.mm_save_state(Number(arg)) === 0 ? 'ok' : 'FALLO'); break;
     case 'ld': console.log('cargar', arg, ex.mm_load_state(Number(arg)) === 0 ? 'ok' : 'FALLO'); break;
     case 'h': {
