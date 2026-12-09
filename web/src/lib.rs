@@ -6,9 +6,10 @@
 //! NES) y la plantilla web del motor (ver build.sh).
 
 use scumm_v2::object::K_OBJECT_STATE_INTRINSIC as INTRINSIC;
-use scumm_v2::{DeadEnd, Engine, GameProfile};
+use scumm_v2::{DeadEnd, Engine, GameProfile, Language};
 
 static PROFILE: GameProfile = GameProfile {
+    language: Language::Spanish,
     title: "MANIAC MANSION",
     party_label: "Chavales",
     party: &KIDS,

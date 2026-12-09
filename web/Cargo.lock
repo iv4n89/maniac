@@ -12,32 +12,32 @@ dependencies = [
 [[package]]
 name = "scumm-actor"
 version = "0.1.0"
-source = "git+https://github.com/iv4n89/scumm-rs#27a7bbdd351cfb812c30ebc0c2ffa0ae56b2b63d"
+source = "git+https://github.com/iv4n89/scumm-rs#47bb799b6c4f562f792066a08881921b3fbc565f"
 
 [[package]]
 name = "scumm-charset"
 version = "0.1.0"
-source = "git+https://github.com/iv4n89/scumm-rs#27a7bbdd351cfb812c30ebc0c2ffa0ae56b2b63d"
+source = "git+https://github.com/iv4n89/scumm-rs#47bb799b6c4f562f792066a08881921b3fbc565f"
 
 [[package]]
 name = "scumm-costume"
 version = "0.1.0"
-source = "git+https://github.com/iv4n89/scumm-rs#27a7bbdd351cfb812c30ebc0c2ffa0ae56b2b63d"
+source = "git+https://github.com/iv4n89/scumm-rs#47bb799b6c4f562f792066a08881921b3fbc565f"
 
 [[package]]
 name = "scumm-objimage"
 version = "0.1.0"
-source = "git+https://github.com/iv4n89/scumm-rs#27a7bbdd351cfb812c30ebc0c2ffa0ae56b2b63d"
+source = "git+https://github.com/iv4n89/scumm-rs#47bb799b6c4f562f792066a08881921b3fbc565f"
 
 [[package]]
 name = "scumm-sound"
 version = "0.1.0"
-source = "git+https://github.com/iv4n89/scumm-rs#27a7bbdd351cfb812c30ebc0c2ffa0ae56b2b63d"
+source = "git+https://github.com/iv4n89/scumm-rs#47bb799b6c4f562f792066a08881921b3fbc565f"
 
 [[package]]
 name = "scumm-v2"
 version = "0.1.0"
-source = "git+https://github.com/iv4n89/scumm-rs#27a7bbdd351cfb812c30ebc0c2ffa0ae56b2b63d"
+source = "git+https://github.com/iv4n89/scumm-rs#47bb799b6c4f562f792066a08881921b3fbc565f"
 dependencies = [
  "scumm-actor",
  "scumm-charset",
