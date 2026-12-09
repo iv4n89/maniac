@@ -83,6 +83,7 @@ for (const a of actions) {
     case 'png': png(arg); break;
     case 's': state(); break;
     case 'new': ex.mm_start_game(); break;
+    case 'room': ex.mm_start_room(Number(arg)); break;
     case 'sv': console.log('guardar', arg, ex.mm_save_state(Number(arg)) === 0 ? 'ok' : 'FALLO'); break;
     case 'ld': console.log('cargar', arg, ex.mm_load_state(Number(arg)) === 0 ? 'ok' : 'FALLO'); break;
     case 'h': {
