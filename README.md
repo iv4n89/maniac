@@ -78,9 +78,11 @@ derecho, `m:X,Y` mover el ratón, `k:CÓDIGO` tecla, `png:RUTA` captura,
 * «CRT» activa el efecto de monitor de tubo (curvatura, líneas de barrido,
   fósforo) y «16:10 / 4:3» cambia la proporción; 4:3 es como se veía en los
   monitores de la época. Se recuerdan en el navegador.
-* Si haces algo que deja la partida sin solución, sale un aviso (por ahora
-  solo con el aguarrás gastado fuera de la mancha de pintura; las reglas
-  están en `web/src/deadends.rs`). `⟲ Atrás` lo deshace.
+* Si haces algo que deja la partida sin solución, sale un aviso al acabar la
+  escena. Por ahora hay dos casos comprobados en el juego: gastar el aguarrás
+  fuera de la mancha de pintura y que el coche despegue con las herramientas
+  en el maletero sin haber arreglado los cables. Las reglas están en
+  `web/src/deadends.rs`. `⟲ Atrás` lo deshace.
 * `⏩` (mantener pulsado) o la tecla `Ctrl` mantenida aceleran el juego 4x.
 * «Chavales» abre un panel con dónde está cada chaval del equipo y qué lleva.
 * «Exportar» descarga un archivo con todas las partidas guardadas e
