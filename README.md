@@ -15,6 +15,7 @@ GPL-2.0-or-later (ver `LICENSE`).
 | `web/src/` | Motor: intérprete de guiones, salas, objetos, actores, texto, entrada, render, sonido y guardado |
 | `web/ports/` | Crates independientes con sus propias pruebas: `charset` (fuente), `costume` (disfraces), `objimage` (imágenes de objeto), `actor` (cajas y caminar), `sound` (altavoz y PCjr) |
 | `web/index.html`, `web/main.js` | Página y pegamento con WebAudio, entrada y `localStorage`, sin dependencias |
+| `web/src/kids.rs`, `web/src/hotspots.rs`, `web/src/deadends.rs`, `web/src/rewind.rs` | Mejoras que no están en el original: panel de chavales, ayudas de teclado, avisos de callejón sin salida y máquina del tiempo |
 | `web/crt.js` | Presentación con WebGL: proporción 16:10 o 4:3 y efecto CRT opcional |
 | `web/data/` | Ficheros `.LFL` del juego que sirve la web |
 | `web/music/` | Música de NES opcional que sustituye a la de DOS (ver `LEEME.md`) |
@@ -80,6 +81,10 @@ derecho, `m:X,Y` mover el ratón, `k:CÓDIGO` tecla, `png:RUTA` captura,
 * Si haces algo que deja la partida sin solución, sale un aviso (por ahora
   solo con el aguarrás gastado fuera de la mancha de pintura; las reglas
   están en `web/src/deadends.rs`). `⟲ Atrás` lo deshace.
+* `⏩` (mantener pulsado) o la tecla `Ctrl` mantenida aceleran el juego 4x.
+* «Chavales» abre un panel con dónde está cada chaval del equipo y qué lleva.
+* «Exportar» descarga un archivo con todas las partidas guardadas e
+  «Importar» las recupera (para pasarlas del ordenador al móvil, por ejemplo).
 * `ESC` salta las escenas.
 * «Sonido» silencia todo; «Música» quita solo la música y deja los efectos
   (la preferencia se recuerda en el navegador).
