@@ -18,7 +18,24 @@ GPL-2.0-or-later (ver `LICENSE`).
 | `web/data/` | Ficheros `.LFL` del juego que sirve la web |
 | `gamedata/` | Copia original de los datos (no se modifica) |
 | `tools/play.mjs` | Ejecuta el motor en Node con una secuencia de acciones y saca capturas |
-| `tools/scummvm-ref/` | Código de ScummVM usado como referencia |
+| `tools/opcodes_v2_reference.md` | Referencia de opcodes v2 transcrita de ScummVM |
+
+## El port de SCUMM
+
+Los crates de `web/ports/` no dependen del juego, del navegador ni entre sí:
+cada uno porta una parte de ScummVM a Rust puro sin dependencias externas y
+tiene pruebas contra datos reales.
+
+* `charset`: fuente de v2 (con los glifos de la versión española).
+* `objimage`: bitmaps de sala y objeto y su zplane.
+* `costume`: cargador y renderizador clásico de disfraces (v1/v2).
+* `actor`: cajas de paseo, rutas, movimiento y animación de actores.
+* `sound`: altavoz de PC y PCjr, generan PCM.
+
+`web/src/` es el intérprete SCUMM v2 (máquina virtual, opcodes, salas,
+objetos, actores, texto, entrada, render y guardado). Solo `lib.rs`
+contiene los exports para wasm; el resto es Rust sin dependencias de
+plataforma.
 
 ## Compilar y probar
 
