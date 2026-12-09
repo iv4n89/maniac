@@ -32,6 +32,8 @@ const VARS = { CAMX: 2, TNEXT: 25, CHARCNT: 7, EGO: 0, ROOM: 4, HAVE_MSG: 3, CUR
 function state() {
   const v = Object.entries(VARS).map(([n, i]) => n + '=' + ex.mm_var(i)).join(' ');
   console.log(`[t=${tick}] sala=${ex.mm_current_room()} guiones=${ex.mm_live_scripts()} ${v}`);
+  const ego = ex.mm_var(0);
+  if (ex.mm_actor_box) console.log(`  ego ${ego}: pos=${ex.mm_actor_x(ego)},${ex.mm_actor_y(ego)} caja=${ex.mm_actor_box(ego)}`);
 }
 
 function crc32(buf) {
