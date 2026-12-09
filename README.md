@@ -69,6 +69,8 @@ derecho, `m:X,Y` mover el ratón, `k:CÓDIGO` tecla, `png:RUTA` captura,
 * Clic en un verbo y luego en un objeto: compone la frase. Un segundo clic en
   el objeto (o en la línea de frase) la ejecuta, como en el original.
 * `ESC` salta las escenas.
+* «Sonido» silencia todo; «Música» quita solo la música y deja los efectos
+  (la preferencia se recuerda en el navegador).
 * `Espacio` pausa; cualquier tecla o clic continúa.
 * `F5` abre el menú de guardar/cargar del propio juego; `F8` reinicia.
 * En pantalla táctil, el clic se hace al soltar y una pulsación larga es el
