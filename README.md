@@ -15,8 +15,8 @@ GPL-2.0-or-later (ver `LICENSE`).
 | `web/src/` | Motor: intérprete de guiones, salas, objetos, actores, texto, entrada, render, sonido y guardado |
 | `web/ports/` | Crates independientes con sus propias pruebas: `charset` (fuente), `costume` (disfraces), `objimage` (imágenes de objeto), `actor` (cajas y caminar), `sound` (altavoz y PCjr) |
 | `web/index.html`, `web/main.js` | Página y pegamento con WebAudio, entrada y `localStorage`, sin dependencias |
-| `web/src/kids.rs`, `web/src/hotspots.rs`, `web/src/deadends.rs`, `web/src/rewind.rs` | Mejoras que no están en el original: panel de chavales, ayudas de teclado, avisos de callejón sin salida y máquina del tiempo |
-| `web/crt.js` | Presentación con WebGL: proporción 16:10 o 4:3 y efecto CRT opcional |
+| `web/src/menu.rs`, `web/src/layout.rs`, `web/src/kids.rs`, `web/src/hotspots.rs`, `web/src/deadends.rs`, `web/src/rewind.rs` | Mejoras que no están en el original: menú y ayuda dentro del juego, pantalla alta, panel de chavales, ayudas de teclado, avisos de callejón sin salida y máquina del tiempo |
+| `web/crt.js` | Presentación con WebGL (píxeles cuadrados, alto variable) y efecto CRT opcional |
 | `web/data/` | Ficheros `.LFL` del juego que sirve la web |
 | `web/music/` | Música de NES opcional que sustituye a la de DOS (ver `LEEME.md`) |
 | `gamedata/` | Copia original de los datos (no se modifica) |
@@ -68,42 +68,54 @@ derecho, `m:X,Y` mover el ratón, `k:CÓDIGO` tecla, `png:RUTA` captura,
 
 ## Controles
 
+La página es solo el juego: no hay barra de botones. Todo lo demás está en un
+menú dibujado por el motor con la fuente y los colores del juego
+(`web/src/menu.rs`). Se abre con el icono `≡` de la esquina superior derecha,
+con `Esc` cuando no hay escena que saltar o, en pantalla alta, con el botón
+«Menu» de abajo. Mientras está abierto, el juego se detiene.
+
 * Clic en un verbo y luego en un objeto: compone la frase. Un segundo clic en
   el objeto (o en la línea de frase) la ejecuta, como en el original.
-* Teclado: `q w e r t` / `a s d f g` / `z x c v b` eligen los verbos por
-  posición, `i o k l` los objetos del inventario y `u` / `j` lo desplazan
-  (son las teclas del original). Mantén `Mayús` para verlas en pantalla.
-* `Tab` / `Mayús+Tab` recorren lo que se puede tocar en la sala (recuadro y
-  nombre) y `Enter` hace clic ahí: se puede jugar sin ratón.
-* «CRT» activa el efecto de monitor de tubo (curvatura, líneas de barrido,
-  fósforo) y «16:10 / 4:3» cambia la proporción; 4:3 es como se veía en los
-  monitores de la época. Se recuerdan en el navegador.
+* En pantalla táctil, el clic se hace al soltar y una pulsación larga es el
+  botón derecho.
+* El menú tiene: saltar escena, guardar o cargar (el menú del propio juego),
+  volver atrás, chavales (dónde está cada uno y qué lleva), velocidad x4,
+  sonido, música, efecto CRT, exportar e importar partidas, ayuda de teclado
+  y partida nueva (pide confirmación).
+* «Volver atrás» (o la tecla `Retroceso`): el motor guarda una instantánea
+  cada 5 s de los últimos 5 minutos; pulsaciones seguidas van cada vez más
+  atrás.
 * Si haces algo que deja la partida sin solución, sale un aviso al acabar la
   escena. Por ahora hay dos casos comprobados en el juego: gastar el aguarrás
   fuera de la mancha de pintura y que el coche despegue con las herramientas
   en el maletero sin haber arreglado los cables. Las reglas están en
-  `web/src/deadends.rs`. `⟲ Atrás` lo deshace.
-* `⏩` (mantener pulsado) o la tecla `Ctrl` mantenida aceleran el juego 4x.
-* «Chavales» abre un panel con dónde está cada chaval del equipo y qué lleva.
-* «Exportar» descarga un archivo con todas las partidas guardadas e
-  «Importar» las recupera (para pasarlas del ordenador al móvil, por ejemplo).
-* `ESC` salta las escenas.
-* «Sonido» silencia todo; «Música» quita solo la música y deja los efectos
-  (la preferencia se recuerda en el navegador).
-* `Espacio` pausa; cualquier tecla o clic continúa.
-* `Retroceso` (o el botón «⟲») vuelve unos segundos atrás: el motor guarda una
-  instantánea cada 5 s de los últimos 5 minutos. Pulsaciones seguidas van
-  cada vez más atrás.
-* `F5` abre el menú de guardar/cargar del propio juego; `F8` reinicia.
-* En pantalla táctil, el clic se hace al soltar y una pulsación larga es el
-  botón derecho.
+  `web/src/deadends.rs`.
 
-Las partidas, tanto de la barra superior como del menú del juego, se guardan
-en el `localStorage` del navegador. Además hay un autoguardado (al ocultar o
-cerrar la página y cada minuto) y al abrir la web se continúa desde él;
-«Nueva» lo descarta. El formato guarda el estado completo
-(guiones en curso, escenas, texto, actores y sonidos), así que una partida
-cargada continúa exactamente donde se guardó.
+**Pantalla alta.** Si la pantalla es más estrecha que 16:10 (un móvil cuadrado,
+una tableta 4:3, un móvil en vertical), la sala no puede crecer porque ya
+ocupa todo el ancho, así que el alto que sobra se usa abajo
+(`web/src/layout.rs`): los verbos se separan (más fáciles de tocar), el
+inventario muestra hasta 4 filas (8 objetos) y al pie hay botones rápidos:
+«Menu», «Atras» y «Rapido x4».
+
+**Teclado** (`F1` o el `?` de la esquina enseñan esta lista):
+
+* `q w e r t` / `a s d f g` / `z x c v b` eligen los verbos por posición,
+  `i o k l` los objetos del inventario y `u` / `j` lo desplazan (son las
+  teclas del original). Mantén `Mayús` para verlas en pantalla.
+* `Tab` / `Mayús+Tab` recorren lo que se puede tocar en la sala (recuadro y
+  nombre) y `Enter` hace clic ahí: se puede jugar sin ratón.
+* `Ctrl` mantenido acelera el juego 4x.
+* `Esc` salta las escenas o abre el menú; `Espacio` pausa.
+* `F5` abre el menú de guardar/cargar del propio juego; `F8` reinicia.
+
+Las partidas se guardan en el `localStorage` del navegador. Además hay un
+autoguardado (al ocultar o cerrar la página y cada minuto) y al abrir la web
+se continúa desde él; «Nueva partida» lo descarta. El formato guarda el estado
+completo (guiones en curso, escenas, texto, actores y sonidos), así que una
+partida cargada continúa exactamente donde se guardó. «Exportar» descarga un
+archivo con todas y «Importar» las recupera, para pasarlas de un dispositivo a
+otro.
 
 ## Datos del juego
 
