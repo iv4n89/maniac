@@ -82,6 +82,14 @@ for (const a of actions) {
     case 'k': ex.mm_key(/^\d+$/.test(arg) ? Number(arg) : arg.charCodeAt(0)); break;
     case 'png': png(arg); break;
     case 's': state(); break;
+    case 'sv': console.log('guardar', arg, ex.mm_save_state(Number(arg)) === 0 ? 'ok' : 'FALLO'); break;
+    case 'ld': console.log('cargar', arg, ex.mm_load_state(Number(arg)) === 0 ? 'ok' : 'FALLO'); break;
+    case 'h': {
+      const p = ex.mm_render();
+      const fb = new Uint8Array(ex.memory.buffer, p, 320 * 200 * 4);
+      console.log(`[t=${tick}] crc=${(crc32(fb) >>> 0).toString(16)}`);
+      break;
+    }
     default: throw new Error('accion desconocida: ' + a);
   }
 }
