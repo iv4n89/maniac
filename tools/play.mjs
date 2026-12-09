@@ -28,7 +28,7 @@ if (ex.mm_init() !== 0) throw new Error('mm_init');
 ex.mm_start_game();
 
 let tick = 0;
-const VARS = { EGO: 0, ROOM: 4, HAVE_MSG: 3, CURSOR: 21, CLICK_AREA: 32, SENT_VERB: 26, SENT_OBJ1: 27 };
+const VARS = { TNEXT: 25, CHARCNT: 7, EGO: 0, ROOM: 4, HAVE_MSG: 3, CURSOR: 21, CLICK_AREA: 32, SENT_VERB: 26, SENT_OBJ1: 27 };
 function state() {
   const v = Object.entries(VARS).map(([n, i]) => n + '=' + ex.mm_var(i)).join(' ');
   console.log(`[t=${tick}] sala=${ex.mm_current_room()} guiones=${ex.mm_live_scripts()} ${v}`);
