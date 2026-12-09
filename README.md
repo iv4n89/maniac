@@ -1,0 +1,67 @@
+# Maniac Mansion en el navegador
+
+Port de *Maniac Mansion* (versión mejorada V2 para DOS/EGA, datos en español)
+a Rust/WebAssembly. Se juega en el navegador con ratón, teclado o pantalla
+táctil.
+
+El motor es una traducción a Rust del intérprete SCUMM v2 de
+[ScummVM](https://www.scummvm.org/), por eso el proyecto tiene licencia
+GPL-2.0-or-later (ver `LICENSE`).
+
+## Estructura
+
+| Ruta | Contenido |
+|---|---|
+| `web/src/` | Motor: intérprete de guiones, salas, objetos, actores, texto, entrada, render, sonido y guardado |
+| `web/ports/` | Crates independientes con sus propias pruebas: `charset` (fuente), `costume` (disfraces), `objimage` (imágenes de objeto), `actor` (cajas y caminar), `sound` (altavoz y PCjr) |
+| `web/index.html`, `web/main.js` | Página y pegamento con WebAudio, entrada y `localStorage`, sin dependencias |
+| `web/data/` | Ficheros `.LFL` del juego que sirve la web |
+| `gamedata/` | Copia original de los datos (no se modifica) |
+| `tools/play.mjs` | Ejecuta el motor en Node con una secuencia de acciones y saca capturas |
+| `tools/scummvm-ref/` | Código de ScummVM usado como referencia |
+
+## Compilar y probar
+
+Hace falta Rust con el objetivo `wasm32-unknown-unknown`
+(`rustup target add wasm32-unknown-unknown`).
+
+```sh
+cd web
+./build.sh                       # genera web/dist/
+python3 -m http.server -d dist   # y abrir http://localhost:8000
+```
+
+`?sala=N` en la URL arranca directamente en la sala `N` (depuración).
+
+Pruebas de los crates: `cargo test` dentro de cada carpeta de `web/ports/`.
+
+`tools/play.mjs` reproduce partidas sin navegador:
+
+```sh
+node tools/play.mjs gamedata f:500 c:80,118 f:30 png:/tmp/sel.png s
+```
+
+Acciones: `f:N` avanza N ticks (60 por segundo), `c:X,Y` clic, `r:X,Y` clic
+derecho, `m:X,Y` mover el ratón, `k:CÓDIGO` tecla, `png:RUTA` captura,
+`s` estado, `sv:N`/`ld:N` guardar/cargar hueco, `h` crc del fotograma,
+`new` partida nueva.
+
+## Controles
+
+* Clic en un verbo y luego en un objeto: compone la frase. Un segundo clic en
+  el objeto (o en la línea de frase) la ejecuta, como en el original.
+* `ESC` salta las escenas.
+* `Espacio` pausa; cualquier tecla o clic continúa.
+* `F5` abre el menú de guardar/cargar del propio juego; `F8` reinicia.
+* En pantalla táctil, el clic se hace al soltar y una pulsación larga es el
+  botón derecho.
+
+Las partidas, tanto de la barra superior como del menú del juego, se guardan
+en el `localStorage` del navegador. El formato guarda el estado completo
+(guiones en curso, escenas, texto, actores y sonidos), así que una partida
+cargada continúa exactamente donde se guardó.
+
+## Datos del juego
+
+Los `.LFL` son propiedad de sus titulares (Lucasfilm Games / LucasArts). Se
+incluyen en el repositorio para poder servir la versión web.
