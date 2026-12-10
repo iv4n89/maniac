@@ -15,6 +15,8 @@ static PROFILE: GameProfile = GameProfile {
     party: &KIDS,
     room_name,
     dead_ends: DEAD_ENDS,
+    on_start_script,
+    on_stop_script,
 };
 
 scumm_v2::game!(PROFILE);
@@ -97,3 +99,64 @@ const DEAD_ENDS: &[DeadEnd] = &[
         check: edsel_left_with_tools,
     },
 ];
+
+// --- fallos del juego original ----------------------------------------------
+// Los mismos arreglos que trae ScummVM para Maniac Mansion (script_v2.cpp,
+// MM_SCRIPT(n) = n + 5 en v1/v2). Sin ellos la partida puede quedar atascada.
+
+/// Ted va a abrir la puerta (timbre).
+const SCR_TED_DOORBELL: i32 = 87;
+/// Captura y encierro en la mazmorra.
+const SCR_CAPTURE: [i32; 2] = [88, 89];
+/// Escena del tentaculo morado persiguiendo a Sandy en el laboratorio.
+const SCR_LAB_CHASE: i32 = 155;
+/// Variable que vale 1 cuando ya se ha asaltado el laboratorio.
+const VAR_LAB_STORMED: usize = 120;
+/// Guion del doctor Fred que corta la luz para reparar el Zom-B-Matic.
+const SCR_POWER_OFF: i32 = 143;
+/// Guion que lo para al entrar en la sala 4.
+const SCR_ROOM4_STOPPER: i32 = 163;
+/// Automaticos del sotano (sala 8); intrinseco = luz cortada.
+const OBJ_BREAKERS: i32 = 157;
+const ROOM_4: usize = 4;
+/// Sala 26: su guion de salida no debe parar el 116 camino de la mazmorra.
+const ROOM_26: usize = 26;
+const SCR_116: i32 = 116;
+
+fn on_start_script(e: &mut Engine, script: i32) -> bool {
+    // Si suena el timbre (p. ej. el paquete) mientras Ted te captura, va a
+    // abrir y te deja solo a medias de encerrarte. Ted ignora el timbre.
+    if script == SCR_TED_DOORBELL && SCR_CAPTURE.iter().any(|&s| e.is_script_running(s)) {
+        return false;
+    }
+    // ScummVM #4556: el tentaculo morado vuelve al laboratorio ya asaltado
+    // y se queda alli para siempre.
+    if script == SCR_LAB_CHASE && e.vars.read(VAR_LAB_STORMED) == 1 {
+        return false;
+    }
+    true
+}
+
+fn on_stop_script(e: &mut Engine, script: i32) -> bool {
+    // ScummVM #4112: entrar en la sala 4 mientras el doctor tiene la luz
+    // cortada para el guion que la vuelve a dar, y la casa se queda sin luz
+    // para siempre. Se da la luz aqui.
+    if e.room == ROOM_4
+        && script == SCR_POWER_OFF
+        && e.is_script_running(SCR_POWER_OFF)
+        && e.current_script() == SCR_ROOM4_STOPPER
+    {
+        let st = e.objs.get_state(OBJ_BREAKERS);
+        e.objs.put_state(OBJ_BREAKERS, st & !INTRINSIC);
+    }
+    // ScummVM #1529: la salida de la sala 26 no para el guion 116 cuando te
+    // llevan a la mazmorra.
+    if e.room == ROOM_26
+        && e.current_script() == scumm_v2::support::SCRIPT_NUM_EXCD
+        && script == SCR_116
+        && e.is_script_running(SCR_CAPTURE[1])
+    {
+        return false;
+    }
+    true
+}
